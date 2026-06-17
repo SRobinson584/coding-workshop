@@ -4,7 +4,16 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import Base, engine
-from app.routers import analytics, employees
+from app.routers import (
+    analytics,
+    auth,
+    career_goals,
+    competencies,
+    development_plans,
+    employees,
+    skills,
+    training,
+)
 
 # Create tables on startup. For real migrations, swap this for Alembic.
 Base.metadata.create_all(bind=engine)
@@ -23,7 +32,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(employees.router)
+app.include_router(training.router)
+app.include_router(skills.router)
+app.include_router(development_plans.router)
+app.include_router(career_goals.router)
+app.include_router(competencies.router)
 app.include_router(analytics.router)
 
 

@@ -7,6 +7,22 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+# Allowed user roles for role-based access control.
+ROLES = ("employee", "manager", "hr")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(160), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(20), default="employee")
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    employee: Mapped[Employee | None] = relationship("Employee")
+
 
 class Department(Base):
     __tablename__ = "departments"
@@ -42,6 +58,12 @@ class Employee(Base):
         back_populates="employee", cascade="all, delete-orphan"
     )
     trainings: Mapped[list[TrainingRecord]] = relationship(
+        back_populates="employee", cascade="all, delete-orphan"
+    )
+    development_plans: Mapped[list[DevelopmentPlan]] = relationship(
+        back_populates="employee", cascade="all, delete-orphan"
+    )
+    career_goals: Mapped[list[CareerGoal]] = relationship(
         back_populates="employee", cascade="all, delete-orphan"
     )
 
@@ -96,3 +118,31 @@ class TrainingRecord(Base):
     completed_on: Mapped[date | None] = mapped_column(Date)
 
     employee: Mapped[Employee] = relationship(back_populates="trainings")
+
+
+class DevelopmentPlan(Base):
+    __tablename__ = "development_plans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    title: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(40), default="planned")  # planned/in_progress/completed
+    target_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    employee: Mapped[Employee] = relationship(back_populates="development_plans")
+
+
+class CareerGoal(Base):
+    __tablename__ = "career_goals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    title: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(40), default="active")  # active/achieved/on_hold
+    target_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    employee: Mapped[Employee] = relationship(back_populates="career_goals")
